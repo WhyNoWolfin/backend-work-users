@@ -6,8 +6,9 @@ import {
   createSession,
   deleteSessionByRefreshToken,
   updateSession,
+  deleteAllUserSessions
 } from "@/utils/session.util";
-import { generateTokenPair } from "@/utils/jwt.util";
+import { generateTokenPair, verifyRefreshToken } from "@/utils/jwt.util";
 
 const getExpiresAt = () => {
   const expiresAt = new Date();
@@ -44,24 +45,22 @@ export class AuthService {
       },
     });
 
-    const tempSession = await createSession({
+    const tokens = generateTokenPair({
       userId: user.id,
-      refreshToken: `temp_${Date.now()}`,
+      email: user.email,
+      role: user.role,
+    });
+
+    const finalSession = await createSession({
+      userId: user.id,
+      refreshToken: tokens.refreshToken,
       userAgent: meta.userAgent ?? null,
       ipAddress: meta.ipAddress ?? null,
       expiresAt: getExpiresAt(),
     });
 
-    const tokens = generateTokenPair({
-      userId: user.id,
-      email: user.email,
-      role: user.role,
-      sessionId: tempSession.id,
-    });
 
-    await updateSession(tempSession.id, { refreshToken: tokens.refreshToken });
-    
-    return { user: tempSession.user, tokens };
+    return { user: finalSession.user, tokens };
   }
 
   static async login(email: string, password: string, meta: RequestMeta) {
@@ -81,30 +80,99 @@ export class AuthService {
       );
     }
 
-    const tempSession = await createSession({
-      userId: user.id,
-      refreshToken: `temp_${Date.now()}`,
-      userAgent: meta.userAgent ?? null,
-      ipAddress: meta.ipAddress ?? null,
-      expiresAt: getExpiresAt(),
-    });
+    await deleteAllUserSessions(user.id);
 
     const tokens = generateTokenPair({
       userId: user.id,
       email: user.email,
       role: user.role,
-      sessionId: tempSession.id,
     });
 
-    await updateSession(tempSession.id, { refreshToken: tokens.refreshToken });
+    const finalSession = await createSession({
+      userId: user.id,
+      refreshToken: tokens.refreshToken,
+      userAgent: meta.userAgent ?? null,
+      ipAddress: meta.ipAddress ?? null,
+      expiresAt: getExpiresAt(),
+    });
 
     return {
-      user: tempSession.user,
+      user: finalSession.user,
       tokens,
     };
   }
 
+  static async refreshTokens(refreshToken: string) {
+    let decoded: {
+      userId: string;
+      email: string;
+      role: string;
+    };
+
+    try {
+      decoded = verifyRefreshToken(refreshToken);
+    } catch (error) {
+      throw new HttpException(401, "Невалидный refresh token");
+    }
+
+    const session = await prisma.session.findUnique({
+      where: { refreshToken },
+    });
+
+    if (!session) {
+      throw new HttpException(401, "Сессия не найдена или уже использована");
+    }
+
+    if (session.expiresAt < new Date()) {
+      await deleteSessionByRefreshToken(refreshToken);
+      throw new HttpException(401, "Сессия истекла");
+    }
+
+    if (session.expiresAt < new Date()) {
+      await deleteSessionByRefreshToken(refreshToken);
+      throw new HttpException(401, "Сессия истекла");
+    }
+
+    const user = await UserService.findUserById(session.userId);
+
+    if (!user) {
+      throw new HttpException(404, "Пользователь не найден");
+    }
+
+    if (user.status !== "ACTIVE") {
+      const statusMessages: Record<string, string> = {
+        INACTIVE: "Аккаунт заблокирован",
+      };
+      throw new HttpException(
+        403,
+        statusMessages[user.status] ?? "Аккаунт не доступен",
+      );
+    }
+
+    const newTokens = generateTokenPair({
+      userId: user.id,
+      email: user.email,
+      role: user.role,
+    });
+
+    await updateSession(session.id, {
+      refreshToken: newTokens.refreshToken,
+      expiresAt: getExpiresAt(),
+    });
+
+    return newTokens;
+  }
+
   static async logout(refreshToken: string) {
+    try {
+      verifyRefreshToken(refreshToken);
+    } catch (error) {
+      if (error instanceof HttpException) {
+        throw error;
+      }
+      throw new HttpException(401, "Невалидный refresh token");
+    }
+
     await deleteSessionByRefreshToken(refreshToken);
   }
 }

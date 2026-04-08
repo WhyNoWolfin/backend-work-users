@@ -1,5 +1,8 @@
 import { prisma } from "@/configs/prisma";
-import type { CreateSessionData, UpdateSessionData } from "@/types/session.type";
+import type {
+  CreateSessionData,
+  UpdateSessionData,
+} from "@/types/session.type";
 import { HttpException } from "./httpException";
 
 const userSelect = {
@@ -20,7 +23,7 @@ export const createSession = async (data: CreateSessionData) => {
 
 export const updateSession = async (
   sessionId: string,
-  data: UpdateSessionData
+  data: UpdateSessionData,
 ) => {
   return await prisma.session.update({
     where: { id: sessionId },
@@ -30,15 +33,19 @@ export const updateSession = async (
 };
 
 export const deleteSessionByRefreshToken = async (refreshToken: string) => {
-  const session = await prisma.session.findUnique({
+  const result = await prisma.session.deleteMany({
     where: { refreshToken },
   });
 
-  if (!session) {
+  if (result.count === 0) {
     throw new HttpException(404, "Сессия не найдена");
   }
 
-  return await prisma.session.delete({
-    where: { refreshToken },
+  return result;
+};
+
+export const deleteAllUserSessions = async (userId: string) => {
+  await prisma.session.deleteMany({
+    where: { userId },
   });
 };

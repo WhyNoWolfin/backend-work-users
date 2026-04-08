@@ -1,10 +1,6 @@
 import { AuthService } from "@/services/auth.service";
 import { HttpException } from "@/utils/httpException";
 import type { Request, Response } from "express";
-
-interface AuthenticatedRequest extends Request {
-  user?: { id: string; role: string };
-}
 export class AuthController {
   static async register(req: Request, res: Response) {
     const { email, password, fullName, dateBirth } = req.body;
@@ -46,12 +42,35 @@ export class AuthController {
     });
   }
 
-  static async logout(req: AuthenticatedRequest, res: Response) {
+  static async refresh(req: Request, res: Response) {
+    const { refreshToken } = req.body;
+
+    if (!refreshToken) {
+      throw new HttpException(400, "Refresh token не предоставлен");
+    }
+
+    try {
+      const tokens = await AuthService.refreshTokens(refreshToken);
+
+      res.json({
+        message: "Токены успешно обновлены",
+        tokens, // { accessToken, refreshToken }
+      });
+    } catch (error) {
+      if (error instanceof HttpException) {
+        throw error;
+      }
+      throw new HttpException(500, "Ошибка при обновлении токенов");
+    }
+  }
+
+  static async logout(req: Request, res: Response) {
     const refreshToken = req.body.refreshToken;
 
     if (!refreshToken) {
       throw new HttpException(400, "Refresh token не предоставлен");
     }
+
     await AuthService.logout(refreshToken);
 
     res.json({ message: "Вы успешно вышли" });

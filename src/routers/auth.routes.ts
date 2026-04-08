@@ -5,6 +5,7 @@ import {
   registerSchema,
   loginSchema,
   logoutSchema,
+  refreshSchema,
 } from "@/validation/auth.validation";
 import { authRateLimiter } from "@/configs/rateLimit";
 
@@ -115,6 +116,13 @@ router.post(
   authRateLimiter,
   validate(loginSchema),
   AuthController.login,
+);
+
+router.post(
+  "/refresh",
+  authRateLimiter,
+  validate(refreshSchema),
+  AuthController.refresh,
 );
 
 /**
