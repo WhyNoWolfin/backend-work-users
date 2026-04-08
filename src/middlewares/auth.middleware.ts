@@ -1,10 +1,7 @@
 import type { Request, Response, NextFunction } from "express";
 import { AuthService } from "@/services/auth.service";
 import { HttpException } from "@/utils/httpException";
-
-interface AuthenticatedRequest extends Request {
-  user?: { id: string; role: string };
-}
+import type { AuthenticatedRequest } from "@/interfaces";
 
 export const authenticate = async (
   req: AuthenticatedRequest,

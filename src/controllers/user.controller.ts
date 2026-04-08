@@ -1,10 +1,8 @@
 import { UserService } from "@/services/user.service";
 import { HttpException } from "@/utils/httpException";
-import type { Request, Response } from "express";
-
-interface AuthenticatedRequest extends Request {
-  user?: { id: string; role: string };
-}
+import type { Response } from "express";
+import type { AuthenticatedRequest } from "@/interfaces";
+import { toggleUserStatusSchema } from "@/dto";
 
 export class UserController {
   // Используем AuthenticatedRequest для getUserById
@@ -45,8 +43,6 @@ export class UserController {
     const userId = req.user?.id;
     // Извлекаем targetId из параметров пути
     const targetId = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
-    // Извлекаем status из тела запроса
-    const { status } = req.body;
 
     if (!userId) {
       throw new HttpException(401, "Пользователь не аутентифицирован");
@@ -54,12 +50,14 @@ export class UserController {
     if (!targetId) {
       throw new HttpException(400, "ID целевого пользователя не предоставлен");
     }
-    if (status !== "ACTIVE" && status !== "INACTIVE") {
-      throw new HttpException(
-        400,
-        "Неверный статус. Разрешены: ACTIVE, INACTIVE",
-      );
+
+    const parsed = toggleUserStatusSchema.safeParse(req.body);
+    
+    if (!parsed.success) {
+      throw new HttpException(400, parsed.error.errors.map(e => e.message).join(", "));
     }
+
+    const { status } = parsed.data;
 
     const updatedUser = await UserService.toggleUserStatus(
       userId,
