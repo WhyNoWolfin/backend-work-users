@@ -41,20 +41,13 @@ npm install
 3. **Создайте файл `.env`** на основе `.env.example` и заполните его своими данными.
 4. **Синхронизируйте схему Prisma с базой данных:**
 ```bash
+npx prisma generate
 npx prisma db push
 ```
 ## Запуск
 - **Разработка** (с авто-перезапуском)
 ```bash
 npm run dev
-```
-- **Сборка проекта:**
-```bash
-npm run build
-```
-- **Запуск сборки:**
-```bash
-npm start
 ```
 ## API
 ### Swagger
