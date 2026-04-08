@@ -1,0 +1,20 @@
+# Dependencies
+node_modules
+
+# IDE
+.idea
+.vscode
+
+# Build
+build
+dist
+
+# Environment Variables
+.env
+/generated/prisma
+/generated/prisma
+/src/generated/prisma
+
+/src/generated/prisma
+
+/src/generated/prisma
