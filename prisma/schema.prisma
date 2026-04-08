@@ -29,14 +29,18 @@ model User {
   updatedAt DateTime @default(now()) @updatedAt @map("updated_at") 
 
   sessions Session[]
+  @@map("user")
 }
 
 model Session {
   id String @id @default(uuid())
-  token String @unique
-  userId String @db.Uuid @map("user_id") 
-  createdAt DateTime @default(now()) @map("created_at") 
-  expiresAt DateTime @db.Timestamptz(3) @map("expires_at") 
+  refreshToken String @unique @map("refresh_token")
+  userId String @map("user_id")
+  userAgent String? @map("user_agent")
+  ipAddress String?
+  createdAt DateTime @default(now()) @map("created_at")
+  expiresAt DateTime @db.Timestamptz(3) @map("expires_at")
 
   user User @relation(fields: [userId], references: [id])
+  @@map("session")
 }

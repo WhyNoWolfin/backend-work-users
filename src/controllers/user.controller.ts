@@ -7,12 +7,11 @@ interface AuthenticatedRequest extends Request {
 }
 
 export class UserController {
-  // Используем AuthenticatedRequest для getUserById
   static async getUserById(req: AuthenticatedRequest, res: Response) {
-    // Извлекаем userId из аутентифицированного запроса (например, из JWT токена)
     const userId = req.user?.id;
-    // Извлекаем targetId из параметров пути
-    const targetId = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+    const targetId = Array.isArray(req.params.id)
+      ? req.params.id[0]
+      : req.params.id;
 
     if (!userId) {
       throw new HttpException(401, "Пользователь не аутентифицирован");
@@ -26,7 +25,6 @@ export class UserController {
     res.json(user);
   }
 
-  // Используем AuthenticatedRequest для getAllUsers
   static async getAllUsers(req: AuthenticatedRequest, res: Response) {
     const userId = req.user?.id;
 
@@ -34,18 +32,15 @@ export class UserController {
       throw new HttpException(401, "Пользователь не аутентифицирован");
     }
 
-    // Предполагается, что UserService.getAllUsers проверяет права администратора
     const users = await UserService.getAllUsers(userId);
     res.json(users);
   }
 
-  // Используем AuthenticatedRequest для toggleUserStatus
   static async toggleUserStatus(req: AuthenticatedRequest, res: Response) {
-    // Извлекаем userId из аутентифицированного запроса
     const userId = req.user?.id;
-    // Извлекаем targetId из параметров пути
-    const targetId = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
-    // Извлекаем status из тела запроса
+    const targetId = Array.isArray(req.params.id)
+      ? req.params.id[0]
+      : req.params.id;
     const { status } = req.body;
 
     if (!userId) {

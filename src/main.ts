@@ -38,6 +38,5 @@ createTerminus(server, {
   healthChecks,
   onSignal,
   onShutdown,
-  // beforeShutdown: Wait for 5s to allow load balancers to stop sending traffic
   beforeShutdown: () => new Promise((resolve) => setTimeout(resolve, 5000)),
 });

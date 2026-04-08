@@ -2,29 +2,58 @@ import { AuthService } from "@/services/auth.service";
 import { HttpException } from "@/utils/httpException";
 import type { Request, Response } from "express";
 
+interface AuthenticatedRequest extends Request {
+  user?: { id: string; role: string };
+}
 export class AuthController {
   static async register(req: Request, res: Response) {
     const { email, password, fullName, dateBirth } = req.body;
 
-    const { user } = await AuthService.register(email, password, fullName, dateBirth);
-    res.status(201).json({ message: "User registered successfully", user });
+    const meta = {
+      userAgent: req.get("User-Agent") || null,
+      ipAddress: req.ip || null,
+    };
+
+    const { user, tokens } = await AuthService.register(
+      email,
+      password,
+      fullName,
+      dateBirth,
+      meta,
+    );
+
+    res.status(201).json({
+      message: "Пользователь успешно зарегистрирован",
+      user,
+      tokens,
+    });
   }
 
   static async login(req: Request, res: Response) {
     const { email, password } = req.body;
 
-    const { user, token } = await AuthService.login(email, password);
-    res.json({ message: "Logged in successfully", user, token });
+    const meta = {
+      userAgent: req.get("User-Agent") || null,
+      ipAddress: req.ip || null,
+    };
+
+    const { user, tokens } = await AuthService.login(email, password, meta);
+
+    res.json({
+      message: "Успешный вход в приложение",
+      user,
+      tokens,
+    });
   }
 
-  static async logout(req: Request, res: Response) {
-    const token = req.body
+  static async logout(req: AuthenticatedRequest, res: Response) {
+    const refreshToken = req.body.refreshToken;
 
-    if (!token) {
-      throw new HttpException(400, "Токен не предоставлен");
+    if (!refreshToken) {
+      throw new HttpException(400, "Refresh token не предоставлен");
     }
+    await AuthService.logout(refreshToken);
 
-    const result = await AuthService.logout(token);
-    res.json(result);
+    res.json({ message: "Вы успешно вышли" });
   }
 }

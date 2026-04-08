@@ -1,12 +1,6 @@
 import z from "zod";
 import dotenv from "dotenv";
 
-/**
- * ENVIRONMENT VARIABLE VALIDATION
- * Uses Zod to ensure all required variables are present and correctly typed.
- * This prevents the application from starting in an inconsistent state.
- */
-
 dotenv.config();
 
 const envSchema = z.object({
@@ -14,23 +8,21 @@ const envSchema = z.object({
   PORT: z.coerce.number().default(3000),
   NODE_ENV: z.enum(["development", "production", "test"]),
 
-  // App Configuration
-  APP_NAME: z.string().default("express-typescript-starter"),
+  APP_NAME: z.string().default("backend-work-users"),
   APP_URL: z.string().default("http://localhost:3000"),
   CORS_ORIGIN: z.string().default("*"),
 
-  // JWT Configuration
-  JWT_SECRET: z.string().min(1, "JWT_SECRET is required"),
-  JWT_REFRESH_SECRET: z.string().min(1, "JWT_REFRESH_SECRET is required"),
-  JWT_ACCESS_EXPIRES_IN: z.string(),
-  JWT_REFRESH_EXPIRES_IN: z.string(),
+  JWT_SECRET: z.string().min(1, "JWT_SECRET is required"), // Не используется, но оставим
+  JWT_REFRESH_SECRET: z.string().min(1, "JWT_REFRESH_SECRET is required"), // Не используется
+  JWT_ACCESS_EXPIRES_IN: z.string().default("15m"),
+  JWT_REFRESH_EXPIRES_IN: z.string().default("7d"),
 
-  // Logging
   LOG_LEVEL: z.string().default("info"),
 
-  // Rate Limiting
-  RATE_LIMIT_WINDOW_MS: z.coerce.number().default(900000),
+  RATE_LIMIT_WINDOW_MS: z.coerce.number().default(9000), // 15 минут
   RATE_LIMIT_MAX: z.coerce.number().default(100),
+  AUTH_RATE_LIMIT_WINDOW_MS: z.coerce.number().default(900000), // 15 минут
+  AUTH_RATE_LIMIT_MAX: z.coerce.number().default(5),
 });
 
 const parsed = envSchema.safeParse(process.env);
